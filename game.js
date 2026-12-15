@@ -40,7 +40,7 @@
   [...SFX_NAMES, ...BGM_NAMES].forEach(n => {
     const a = new Audio();
     a.preload = 'auto';
-    a.addEventListener('canplaythrough', () => { SND[n] = a; }, { once: true });
+    a.addEventListener('canplaythrough', () => { SND[n] = a; if (bgmName === n && !bgm) { bgmName = ''; music(n); } }, { once: true });
     a.addEventListener('error', () => {}, { once: true });
     a.src = 'assets/sfx/' + n + '.mp3';
   });
@@ -98,6 +98,9 @@
     const r = cv.getBoundingClientRect();
     return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H };
   }
+  // 브라우저는 첫 터치 전에는 소리를 막는다: 첫 입력 때 배경음을 다시 튼다
+  const unlock = () => { if (soundOn && bgm && bgm.paused) bgm.play().catch(() => {}); };
+  window.addEventListener('pointerdown', unlock); window.addEventListener('keydown', unlock);
   cv.addEventListener('pointerdown', e => {
     e.preventDefault(); audio();
     const p = toLocal(e); input.down = true; input.x = p.x; input.y = p.y; input.tapped = p;

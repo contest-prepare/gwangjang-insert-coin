@@ -7,4 +7,4 @@
 
 플레이: https://contest-prepare.github.io/gwangjang-insert-coin/
 
-등장 상황과 인물은 창작이며, 그림은 Gemini로 생성했습니다.
+등장 상황과 인물은 창작이며, 그림은 Gemini, 효과음과 배경음은 ElevenLabs로 생성했습니다.
