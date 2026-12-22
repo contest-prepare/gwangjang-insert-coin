@@ -7,17 +7,24 @@
 <meta name="description" content="중앙대학교 K-MOOC 「게임 인문학」 강의를 2분 동안 플레이로 겪어 보는 미니게임">
 <meta property="og:title" content="광장의 정의 - INSERT COIN">
 <meta property="og:description" content="독점된 광장을 되찾고, 반대편의 눈으로 다시 본다. 게임 인문학 9주차와 13주차를 플레이로.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://contest-prepare.github.io/gwangjang-insert-coin/">
+<meta property="og:image" content="https://contest-prepare.github.io/gwangjang-insert-coin/assets/img/title.jpg">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0b0b14">
 <style>
   html, body { margin: 0; height: 100%; background: #0b0b14; overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; }
   body { display: flex; align-items: center; justify-content: center; font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif; }
   #wrap { position: relative; }
   canvas { display: block; image-rendering: pixelated; border-radius: 6px; box-shadow: 0 0 0 3px #22223a, 0 10px 40px rgba(0,0,0,.6); }
+  /* 엔딩의 「강좌 보러 가기」 버튼(360x640 중 50,470,260,52) 자리에 겹친다 */
+  #course { position: absolute; left: 13.89%; top: 73.44%; width: 72.22%; height: 8.75%; touch-action: manipulation; }
+  #course[hidden] { display: none; }
   noscript { color: #fff; }
 </style>
 </head>
 <body>
-<div id="wrap"><canvas id="c" aria-label="광장의 정의 게임 화면"></canvas></div>
+<div id="wrap"><canvas id="c" aria-label="광장의 정의 게임 화면"></canvas><a id="course" target="_blank" rel="noopener" aria-label="강좌 보러 가기" hidden></a></div>
 <noscript>이 게임은 자바스크립트가 필요합니다.</noscript>
 <script src="game.js"></script>
 </body>

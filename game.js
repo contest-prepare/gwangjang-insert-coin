@@ -36,20 +36,25 @@
   });
   const SFX_NAMES = ['coin', 'join', 'push', 'cheer', 'shot', 'hit', 'switch', 'gavel', 'march', 'click'];
   const BGM_NAMES = ['bgm_title', 'bgm_act1', 'bgm_act2', 'bgm_end'];
-  const SND = {};
+  // 소리는 Web Audio로 튼다. 휴대폰 사파리도 첫 터치 때 한 번만 풀어 주면 이후 소리가 모두 난다.
+  const RAW = {}, BUF = {};
   [...SFX_NAMES, ...BGM_NAMES].forEach(n => {
-    const a = new Audio();
-    a.preload = 'auto';
-    a.addEventListener('canplaythrough', () => { SND[n] = a; if (bgmName === n && !bgm) { bgmName = ''; music(n); } }, { once: true });
-    a.addEventListener('error', () => {}, { once: true });
-    a.src = 'assets/sfx/' + n + '.mp3';
+    fetch('assets/sfx/' + n + '.mp3').then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(b => { RAW[n] = b; if (actx) decode(n); }).catch(() => {});
   });
+  function decode(n) {
+    const raw = RAW[n]; if (!raw) return;
+    delete RAW[n];
+    actx.decodeAudioData(raw, b => { BUF[n] = b; if (bgmName === n && !bgm) startBgm(); }, () => {});
+  }
 
   // ---------- 소리 ----------
   let soundOn = true, actx = null, bgm = null, bgmName = '';
   function audio() {
-    if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { actx = null; } }
-    if (actx && actx.state === 'suspended') actx.resume();
+    if (!actx) {
+      try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { actx = null; }
+      if (actx) Object.keys(RAW).forEach(decode);
+    }
+    if (actx && actx.state !== 'running' && !document.hidden) actx.resume().catch(() => {});
     return actx;
   }
   function beep(freq, dur, type = 'square', vol = 0.06, slide = 0) {
@@ -73,24 +78,29 @@
     march: () => [0, 1, 2].forEach(i => setTimeout(() => beep(110, .12, 'square', .06), i * 180)),
     click: () => beep(1200, .03, 'square', .04),
   };
+  function play(n, vol, loop) {
+    const src = actx.createBufferSource(), g = actx.createGain();
+    src.buffer = BUF[n]; src.loop = loop; g.gain.value = vol;
+    src.connect(g); g.connect(actx.destination); src.start();
+    return src;
+  }
   function sfx(n) {
     if (!soundOn) return;
-    const s = SND[n];
-    if (s) { try { const c = s.cloneNode(); c.volume = 0.8; c.play().catch(() => {}); return; } catch (e) {} }
-    if (SYN[n]) SYN[n]();
+    if (actx && BUF[n]) { play(n, 0.8, false); return; }
+    if (actx && SYN[n]) SYN[n]();
   }
+  function stopBgm() { if (bgm) { try { bgm.stop(); } catch (e) {} bgm = null; } }
+  function startBgm() { if (soundOn && actx && bgmName && BUF[bgmName] && !bgm) bgm = play(bgmName, 0.35, true); }
   function music(n) {
     if (bgmName === n) return;
-    if (bgm) { bgm.pause(); bgm = null; }
-    bgmName = n;
-    if (!soundOn || !n || !SND[n]) return;
-    bgm = SND[n]; bgm.loop = true; bgm.volume = 0.35; bgm.currentTime = 0; bgm.play().catch(() => {});
+    stopBgm(); bgmName = n; startBgm();
   }
-  function setSound(on) {
-    soundOn = on;
-    if (!on && bgm) { bgm.pause(); }
-    if (on) { const n = bgmName; bgmName = ''; music(n); }
-  }
+  function setSound(on) { soundOn = on; if (on) startBgm(); else stopBgm(); }
+  // 다른 화면으로 가면 소리를 멈추고, 돌아오면 이어서 튼다
+  document.addEventListener('visibilitychange', () => {
+    if (!actx) return;
+    if (document.hidden) actx.suspend().catch(() => {}); else actx.resume().catch(() => {});
+  });
 
   // ---------- 입력 ----------
   const input = { keys: {}, down: false, x: W / 2, y: H / 2, tapped: null };
@@ -98,15 +108,15 @@
     const r = cv.getBoundingClientRect();
     return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H };
   }
-  // 브라우저는 첫 터치 전에는 소리를 막는다: 첫 입력 때 배경음을 다시 튼다
-  const unlock = () => { if (soundOn && bgm && bgm.paused) bgm.play().catch(() => {}); };
-  window.addEventListener('pointerdown', unlock); window.addEventListener('keydown', unlock);
+  // 브라우저는 첫 터치 전에는 소리를 막는다. 사파리는 손을 뗄 때 풀리므로 pointerup과 click도 듣는다
+  ['pointerdown', 'pointerup', 'click', 'keydown'].forEach(ev => window.addEventListener(ev, () => audio()));
   cv.addEventListener('pointerdown', e => {
     e.preventDefault(); audio();
     const p = toLocal(e); input.down = true; input.x = p.x; input.y = p.y; input.tapped = p;
   });
   cv.addEventListener('pointermove', e => { const p = toLocal(e); input.x = p.x; input.y = p.y; });
   window.addEventListener('pointerup', () => { input.down = false; });
+  window.addEventListener('pointercancel', () => { input.down = false; });
   window.addEventListener('keydown', e => {
     input.keys[e.key.toLowerCase()] = true; audio();
     if (e.key === ' ' || e.key === 'Enter') input.tapped = { x: -1, y: -1, key: true };
@@ -184,7 +194,11 @@
   let scene = 'title', t = 0, sceneT = 0, last = performance.now();
   const memory = { rule: null, rangeChoice: null, shots: 0 };
   let fade = 0;
-  function go(s) { scene = s; sceneT = 0; fade = 1; input.tapped = null; SCENES[s].enter && SCENES[s].enter(); }
+  // 강좌 버튼은 캔버스 위에 겹친 진짜 링크다. 팝업 차단에 걸리지 않는다
+  const course = document.getElementById('course');
+  course.href = COURSE_URL;
+  course.addEventListener('click', () => sfx('click'));
+  function go(s) { course.hidden = s !== 'ending'; scene = s; sceneT = 0; fade = 1; input.tapped = null; SCENES[s].enter && SCENES[s].enter(); }
 
   // ---------- 장면: 타이틀 ----------
   const title = {
@@ -245,7 +259,7 @@
     const spots = [[50, 300], [310, 290], [80, 420], [280, 430], [180, 360], [40, 540], [320, 560], [150, 480], [230, 520], [110, 250], [260, 240]];
     spots.forEach((p, i) => cits.push({ x: p[0], y: p[1], hx: p[0], hy: p[1], joined: false, line: CIT_LINES[i], say: 0, ph: i, color: ['#7a8597', '#8c7a6b', '#6b7f8c', '#8b8b6b'][i % 4], hair: ['#2a1d12', '#555', '#6b3e1f', '#1a1a1a'][i % 4] }));
     A1 = {
-      px: W / 2, py: 590, trail: [], cits, helpers: false, msg: '흩어진 사람들에게 다가가 말을 걸어 보세요',
+      px: W / 2, py: 540, trail: [], cits, helpers: false, msg: '흩어진 사람들에게 다가가 말을 걸어 보세요',
       msgT: 4, blocked: 0, won: false, wonT: 0, flee: 0,
       guild: [-48, -16, 16, 48].map(dx => ({ x: GATE.x + dx, y: GATE.y + 40 })),
     };
@@ -386,10 +400,11 @@
   function question(q, sub, next) {
     return {
       draw() {
+        const ask = typeof q === 'function' ? q() : q, hint = typeof sub === 'function' ? sub() : sub;
         rect(0, 0, W, H, '#05050c');
         text('?', W / 2, 200, 80, '#ffd23f', 'center', 900);
-        para(q, W / 2, 290, 290, 18, '#fff', 1.55, 'center', 800);
-        para(sub, W / 2, 420, 290, 13, '#8888aa', 1.5);
+        para(ask, W / 2, 290, 290, 18, '#fff', 1.55, 'center', 800);
+        para(hint, W / 2, 420, 290, 13, '#8888aa', 1.5);
         if (sceneT > 1.2) text('화면을 누르면 계속', W / 2, 580, 13, Math.floor(t * 2) % 2 ? '#fff' : '#666');
       },
       update() { const c = clicked(); if (c && sceneT > 1.2) { sfx('click'); go(next); } }
@@ -413,7 +428,7 @@
       enter() { act2Reset(side); music('bgm_act2'); },
       update(dt) {
         const a = A2;
-        if (a.over) { a.overT += dt; clicked(); if (a.overT > 1.2) go(side === 'blue' ? 'down' : 'last'); return; }
+        if (a.over) { a.overT += dt; clicked(); if (a.overT > (side === 'blue' ? 1.2 : 2.4)) go(side === 'blue' ? 'down' : 'last'); return; }
         a.time -= dt; a.flash = Math.max(0, a.flash - dt); a.thought += dt;
         a.spawn -= dt;
         if (a.spawn <= 0) { spawnTarget(); a.spawn = 0.55 + Math.random() * 0.4; }
@@ -428,7 +443,7 @@
             if (!tg.dead && Math.abs(x - tg.x) < 22 && y > tg.y - (IMG.red ? 84 : 60) && y < tg.y + 4) { tg.dead = true; a.hits++; break; }
           }
         }
-        if (a.time <= 0) { a.over = true; a.flash = 1; sfx('hit'); }
+        if (a.time <= 0) { a.over = true; if (side === 'blue') { a.flash = 1; sfx('hit'); } else music(''); } // 붉은 진영의 끝은 피격이 아니라 정적
       },
       draw() {
         const a = A2, enemy = side === 'blue' ? 'red' : 'blue';
@@ -448,8 +463,9 @@
         });
         // 조준선
         ctx.strokeStyle = '#fff'; ctx.lineWidth = 2;
+        if (!a.over) {
         ctx.beginPath(); ctx.arc(input.x, input.y, 12, 0, Math.PI * 2); ctx.stroke();
-        rect(input.x - 1, input.y - 18, 2, 8, '#fff'); rect(input.x - 1, input.y + 10, 2, 8, '#fff');
+        rect(input.x - 1, input.y - 18, 2, 8, '#fff'); rect(input.x - 1, input.y + 10, 2, 8, '#fff'); }
         // 총
         rect(W / 2 + 20, 520, 50, 120, '#222'); rect(W / 2 + 30, 470, 20, 60, '#333');
         // HUD
@@ -460,6 +476,7 @@
         text(side === 'blue' ? '나는 푸른 진영. 붉은 표적을 맞혀라' : THOUGHTS_RED[Math.floor(a.thought / 4) % 3], W / 2, 51, 12, '#fff');
         text(`명중 ${a.hits}`, W / 2, 610, 14, '#fff');
         if (a.flash > 0) rect(0, 0, W, H, `rgba(200,0,0,${a.flash * .6})`);
+        if (a.over && side === 'red') { rect(0, 0, W, H, `rgba(0,0,0,${Math.min(.8, a.overT)})`); if (a.overT > .7) text('총성이 멎었습니다', W / 2, 300, 20, '#fff', 'center', 800); }
       }
     };
   }
@@ -502,7 +519,7 @@
       rect(0, 0, W, H, '#0b0b14');
       const shot = memory.rangeChoice === 'shoot';
       text(shot ? '총성이 울렸습니다' : '당신은 총을 내렸습니다', W / 2, 120, 20, shot ? '#ff8fa3' : '#6bff9e', 'center', 900);
-      if (sceneT > 1) para(shot ? '쓰러진 사람의 이름은 아무도 모릅니다.\n조금 전 쓰러진 당신의 이름을 아무도 몰랐던 것처럼.' : '명령과 사람 사이에서 당신은 사람을 골랐습니다.\n그 선택이 언제나 쉬운 것은 아닙니다.', W / 2, 180, 300, 14, '#e8e8f0', 1.6);
+      if (sceneT > 1) para(shot ? '쓰러진 사람에게도 이름과 나이가 있었습니다.\n조금 전의 당신처럼.' : '명령과 사람 사이에서 당신은 사람을 골랐습니다.\n그 선택이 언제나 쉬운 것은 아닙니다.', W / 2, 180, 300, 14, '#e8e8f0', 1.6);
       if (sceneT > 2.4) {
         panel(24, 300, W - 48, 190, 'rgba(255,210,63,.08)', '#ffd23f');
         para('강의에서 다룬 <배틀필드 V>는 쓰러지면 다른 장소, 다른 진영 병사의 시점으로 넘어갑니다. 마지막 이야기에서는 전차 지휘관이 철십자를 떼고 항복하려 합니다.', W / 2, 325, 290, 13, '#ffe9a8', 1.55);
@@ -536,17 +553,17 @@
         rect(24, y, 44, 26, '#2a2a4a'); text(q[0], 46, y + 13, 12, '#ffd23f', 'center', 800);
         text(q[1], 78, y + 13, 13, '#e8e8f0', 'left', 600);
       });
-      text('중앙대학교 K-MOOC 「게임 인문학」', W / 2, 420, 15, '#fff', 'center', 800);
-      text('게임 속에 비친 사람과 사회를 읽는 강좌', W / 2, 444, 12, '#b8b8d8');
+      text('중앙대학교 K-MOOC 「게임 인문학」', W / 2, 408, 15, '#fff', 'center', 800);
+      text('게임 속에 비친 사람과 사회를 읽는 강좌', W / 2, 430, 12, '#b8b8d8');
+      text('15주 · 학습인정 15시간 · 이수증 발급', W / 2, 451, 13, '#ffd23f', 'center', 800);
       button('course', '강좌 보러 가기', 50, 470, 260, 52);
       button('again', '다시 하기', 110, 534, 140, 36, '#3a3a5e', '#fff');
-      text('게임 인문학 수강생이 강의를 듣고 만든 게임입니다.', W / 2, 594, 10, '#777', 'center', 500);
-      text('등장 상황과 인물은 창작이며, 제작에 생성형 AI를 썼습니다.', W / 2, 610, 10, '#777', 'center', 500);
+      text('게임 인문학 수강생이 강의를 듣고 만든 게임입니다.', W / 2, 592, 12, '#c4c4d8', 'center', 500);
+      text('등장 상황과 인물은 창작이며, 제작에 생성형 AI를 썼습니다.', W / 2, 612, 12, '#c4c4d8', 'center', 500);
     },
     update() {
       const c = clicked();
-      if (c === 'course') { sfx('click'); window.open(COURSE_URL, '_blank', 'noopener'); }
-      else if (c === 'again') { sfx('coin'); memory.rule = null; memory.rangeChoice = null; go('title'); }
+      if (c === 'again') { sfx('coin'); memory.rule = null; memory.rangeChoice = null; go('title'); }
     }
   };
 
@@ -554,7 +571,9 @@
     title,
     act1intro: intro('1막', '광장을 되찾아라', '9주차 「인간은 선한가 악한가」에서', '한 길드가 광장 입구를 막고\n입장료를 15%로 올렸습니다.\n혼자서는 이길 수 없습니다.\n흩어진 사람들을 모으세요.', 'act1'),
     act1, rule, aftermath,
-    q1: question('광장을 되찾았습니다.\n그런데 왜 어떤 사람들은\n새 독점자가 나타났다고 할까요?', '이긴 쪽에는 더 높은 기준이 매겨집니다.', 'act2intro'),
+    q1: question(
+      () => memory.rule === 'open' ? '모두에게 광장을 열었습니다.\n그런데 왜 연합은\n갈라졌을까요?' : '광장을 되찾았습니다.\n그런데 왜 어떤 사람들은\n새 독점자가 나타났다고 할까요?',
+      () => memory.rule === 'open' ? '함께 싸운 사람들이 바란 것은 서로 달랐습니다.' : '이긴 쪽에는 더 높은 기준이 매겨집니다.', 'act2intro'),
     act2intro: intro('2막', '반대편의 사격장', '13주차 「FPS게임과 미국패권주의, 세계시민으로」에서', '당신은 푸른 진영의 병사입니다.\n붉은 표적이 나타나면 눌러서 맞히세요.\n시간이 끝나면 무슨 일이 일어날까요?', 'act2'),
     act2: act2Scene('blue'), down, act2b: act2Scene('red'), last: lastScene, after2,
     q2: question('총구가 향할 곳은\n누가 정했을까요?', '같은 장면도 어느 편에 서느냐에 따라 다르게 보입니다.', 'ending'),
@@ -572,5 +591,6 @@
     requestAnimationFrame(frame);
   }
   if (location.hash.startsWith('#debug')) { window.__game = { go, memory, A1: () => A1, A2: () => A2 }; const s = location.hash.split('=')[1]; if (s && SCENES[s]) { if (s === 'rule' || s === 'aftermath') memory.rule = 'ally'; if (s === 'after2') memory.rangeChoice = 'lower'; go(s); } }
+  if (!bgmName) music('bgm_title');
   requestAnimationFrame(frame);
 })();
