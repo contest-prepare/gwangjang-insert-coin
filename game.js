@@ -156,7 +156,7 @@
   function intro() {
     page(`<span class="week">첫 선택 · 문밖의 나</span><h2>“벌이의 15%를 내야 들여보내 주지.”</h2>
       <p>빈손인 당신은 광장에서 쫓겨났습니다. 함께 문을 열자는 사람들이 모입니다.</p>
-      ${lesson('9주차 2강', '〈리니지2〉 바츠 서버에서는 한 세력이 사냥터를 독점하자 다른 서버의 이용자들까지 달려왔습니다. 이 게임에서는 그 사냥터가 광장입니다.')}
+      ${lesson('9주차 2강', '〈리니지2〉 바츠 서버에서는 한 세력이 사냥터를 독점하자 다른 서버의 이용자들까지 달려왔습니다. 입장료 15%와 광장 설정은 이 사례를 옮긴 창작 비유입니다.')}
       <h3>광장을 되찾으면 어떤 규칙이 공정할까요?</h3>
       ${Object.entries(principles).map(([k, name]) => `<button class="pick" data-k="${k}"><b>${name}</b></button>`).join('')}
       <p class="dim note">첫 생각을 기억해 둡니다. 나중에 바꿔도 됩니다.</p>`, 'plaza');
@@ -304,7 +304,7 @@
     };
     page(`<span class="week">두 번째 선택 · 문 안의 나</span><h2>광장을 되찾았습니다</h2>
       <p>함께 싸운 동료가 속삭입니다. “우리가 다쳤잖아. 적어도 우린 돈을 안 내도 되겠지?”</p>
-      ${lesson('9주차 2강 · 승리 이후', '바츠 해방군은 승리 뒤 전리품을 두고 갈라졌습니다. 일부는 자신들이 되찾은 사냥터를 다시 통제했습니다.')}
+      ${lesson('9주차 2강 · 승리 이후', '바츠 해방군은 승리 뒤 전리품을 두고 갈라졌습니다. 일부는 자신들이 되찾은 사냥터를 다시 통제했습니다. 아래 세 가지 규칙은 그 질문을 체험하도록 만든 창작 선택지입니다.')}
       <h3>이제 당신이 입장료를 정합니다.</h3>
       ${!run.quick && run.promise ? `<p>아직 지키지 못한 약속이 ${run.promise}개입니다.</p>` : ''}
       ${Object.keys(principles).map(k => `<button class="pick" data-k="${k}"><b>${principles[k]}</b>${run.quick ? costs[k] : C.RULES[k].d}</button>`).join('')}`, 'plaza');
@@ -323,7 +323,7 @@
     page(`<span class="week">시점 전환 · ${opponent}의 눈으로</span>
       <h2>${voice}</h2>${reflection()}
       ${lesson('13주차 3강', '〈배틀필드 V〉에서는 병사가 쓰러지면 다른 진영의 눈으로 전장을 보게 됩니다. 조금 전 당신이 서 있던 자리에서 보면 지금 누가 길을 막고 있나요?')}
-      ${run.quick ? `${courseLink('K-MOOC에서 게임 인문학 보기', 'btn push')}<button class="btn sub" data-k="play">첫 선택으로 카드 게임 시작</button><button class="back" data-k="home">처음으로</button>` :
+      ${run.quick ? `${lesson('강좌에서 바로 찾기', '9주차 2강 · 26분 59초부터(바츠 해방 전쟁 이후의 분열) / 13주차 3강 · 11분 59초부터(〈배틀필드 V〉의 시점 전환)')}${courseLink('K-MOOC에서 게임 인문학 보기', 'btn push')}<button class="btn sub" data-k="play">첫 선택으로 카드 게임 시작</button><button class="back" data-k="home">처음으로</button>` :
         `${mirror ? `<p>상대도 당신이 ${run.used[mirror.from]}번 쓴 <b>「${mirror.n}」</b> 카드를 꺼냅니다.</p>` : ''}
         <p>신뢰 ${C.TRUST_GOAL}을 쌓아 화해하거나 분노를 0으로 눌러 자리를 지키세요. 남은 약속은 상대의 공격을 키웁니다.</p>
         <button class="btn push" data-k="fight">2막 · 광장의 주인으로 맞서기</button>${courseLink('게임 인문학 강좌 소개')}`}`, 'plaza');
