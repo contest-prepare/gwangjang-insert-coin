@@ -1,0 +1,18 @@
+name: 기능 제안하기 / Suggest an idea
+description: 새 기능이나 고치면 좋을 점을 편하게 알려 주세요. / Share an idea for a new feature or a useful improvement.
+labels: ["종류 기능 · Feature"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 어떤 점이 불편한가요? / What problem are you running into?
+      description: 지금 쓰면서 불편하거나 아쉬웠던 상황을 적어 주세요. / Tell us what felt awkward, slow, or missing when using it.
+    validations:
+      required: true
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: 어떻게 바뀌면 좋을까요? / How would you like it to change?
+      description: 바라는 동작이나 떠오르는 방법을 자유롭게 적어 주세요. / Describe how you would like it to work or any idea you have in mind.
+    validations:
+      required: true

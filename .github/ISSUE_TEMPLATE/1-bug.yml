@@ -1,0 +1,28 @@
+name: 버그 알리기 / Report a bug
+description: 잘못 동작하거나 이상하게 보이는 문제를 알려 주세요. / Report something that broke or did not behave as expected.
+labels: ["종류 결함 · Bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: 어떤 일이 있었나요? / What happened?
+      description: 실제로 일어난 일과 원래 어떻게 되어야 하는지를 함께 적어 주세요. / Tell us what happened and what you expected to happen instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 다시 일어나게 하는 방법 / Steps to reproduce
+      description: 같은 문제가 다시 생기도록 순서를 짧게 적어 주세요. / List the short steps needed to see this problem again.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: 버전 / Version
+      description: 문제가 난 버전과 사용 환경을 적어 주세요. 모르면 비워 두셔도 됩니다. / Share the version and setup where this happened. Leave blank if you are not sure.
+  - type: textarea
+    id: extra
+    attributes:
+      label: 그림이나 더 알려 줄 것 / Screenshots or extra details
+      description: 비밀번호나 개인정보는 지우고 올려 주세요. / Please remove passwords and personal info before posting.
