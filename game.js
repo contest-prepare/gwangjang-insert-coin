@@ -128,20 +128,47 @@
 
   // ---------- 이야기 화면 ----------
   function page(html, bg) { B = null; fx.innerHTML = ''; el(`<section class="page" ${bg ? `style="background-image:linear-gradient(rgba(20,19,31,.72),rgba(20,19,31,.9)),url(assets/img/${bg}.jpg)"` : ''}>${html}</section>`); }
+  const principles = { open: '모두 무료', ally: '연합원만 무료', fee: '모두 10%씩' };
+  const courseLink = (label, cls = 'course-link') =>
+    `<a class="${cls}" href="${COURSE_URL}" target="_blank" rel="noopener noreferrer">${label} ↗</a>`;
+  const lesson = (unit, body) =>
+    `<aside class="lecture"><strong>게임 인문학 · ${unit}</strong><p>${body}</p></aside>`;
   function title() {
     music('bgm_title'); B = null; run = null; clearFx();
     const n = Object.keys(seen).length;
-    el(`<section class="page" style="background-image:linear-gradient(rgba(20,19,31,.55),rgba(20,19,31,0) 30%,rgba(20,19,31,0) 52%,rgba(20,19,31,.95) 80%),url(assets/img/title.jpg)">
-      <h1>광장의 정의</h1><p><b>내가 쓴 카드가 나를 겨눈다</b></p>
-      <div class="push" style="display:grid;gap:10px"><p>카드로 광장을 되찾고, 그 광장의 주인이 되어 보세요. 약 7분, 결말 3개${n ? ` (본 결말 ${n}개)` : ''}</p>
-      <button class="btn" data-k="go">시작하기</button><div class="two"><button class="btn sub" data-k="book">카드 도감</button><button class="btn sub" data-k="snd">${soundOn ? '소리 켜짐' : '소리 꺼짐'}</button></div></div></section>`);
-    on('.btn', (k, i, n2) => { if (k === 'book') book(); else if (k === 'snd') { setSound(!soundOn); n2.textContent = soundOn ? '소리 켜짐' : '소리 꺼짐'; } else { sfx('coin'); run = C.newRun(); intro(); } });
+    el(`<section class="page cover">
+      ${courseLink('중앙대 K-MOOC  ·  게임 인문학')}
+      <h1>광장의 정의</h1>
+      <p>입장료를 없애려 싸운 내가<br>광장의 주인이 된다면?</p>
+      <div class="push menu">
+        <p>9주차의 바츠 해방 전쟁과 13주차의 시점 전환을 두 번의 선택으로 만나 보세요.</p>
+        <button class="btn" data-k="go">카드 게임 시작하기 · 약 7분</button>
+        <button class="btn sub" data-k="quick">두 선택만 체험하기 · 30초</button>
+        <div class="two"><button data-k="book">카드 도감</button><button data-k="snd">${soundOn ? '소리 켜짐' : '소리 꺼짐'}</button></div>
+        ${n ? `<small>카드 게임 결말 ${n} / 3</small>` : ''}
+      </div></section>`);
+    on('button', (k, i, button) => {
+      if (k === 'book') return book();
+      if (k === 'snd') { setSound(!soundOn); button.textContent = soundOn ? '소리 켜짐' : '소리 꺼짐'; return; }
+      sfx('coin'); run = C.newRun(); run.quick = k === 'quick'; intro();
+    });
   }
   function intro() {
-    page(`<h2>광장 입장료 15%</h2><p>한 길드가 광장 입구를 막고 입장료를 받기 시작했습니다. 못 내는 사람은 쫓겨납니다.</p><p>당신은 흩어진 사람들을 모아 입구를 되찾으려 합니다.</p>
-      <div class="lecture" style="display:grid;gap:8px"><p><b>밀기</b> 상대의 지배력을 깎습니다. 0이 되면 이깁니다.</p><p><b>막기</b> 이번 턴에 받을 공격을 줄입니다.</p><p><b>동료</b> 모을수록 밀기가 세집니다.</p><p><b>약속</b> 지금은 공짜로 힘이 됩니다. 나중에 돌아옵니다.</p></div>
+    page(`<span class="week">첫 선택 · 문밖의 나</span><h2>“벌이의 15%를 내야 들여보내 주지.”</h2>
+      <p>빈손인 당신은 광장에서 쫓겨났습니다. 함께 문을 열자는 사람들이 모입니다.</p>
+      ${lesson('9주차 2강', '〈리니지2〉 바츠 서버에서는 한 세력이 사냥터를 독점하자 다른 서버의 이용자들까지 달려왔습니다. 이 게임에서는 그 사냥터가 광장입니다.')}
+      <h3>광장을 되찾으면 어떤 규칙이 공정할까요?</h3>
+      ${Object.entries(principles).map(([k, name]) => `<button class="pick" data-k="${k}"><b>${name}</b></button>`).join('')}
+      <p class="dim note">첫 생각을 기억해 둡니다. 나중에 바꿔도 됩니다.</p>`, 'plaza');
+    speak('n_intro', '', 400);
+    on('.pick', k => { run.first = k; clearFx(); sfx('click'); run.quick ? rule() : howTo(); });
+  }
+  function howTo() {
+    page(`<span class="week">1막 · 광장을 되찾아라</span><h2>“${principles[run.first]}”</h2>
+      <p>당신이 바라는 광장입니다. 이 뜻에 함께할 동료를 모으세요.</p>
+      <div class="lecture"><p><b>밀기</b>로 상대의 지배력을 0으로 만드세요. <b>동료</b>가 많으면 더 세게 밉니다.</p><p><b>막기</b>로 이번 턴의 공격을 줄이세요.</p><p><b>약속</b>으로 동료를 모으면 이긴 뒤에 몫을 나눠 줘야 합니다.</p></div>
+      <p>카드를 한 번 누르면 뜻이 보이고 두 번 누르면 씁니다. 행동력이 떨어지면 턴을 넘기세요.</p>
       <button class="btn push">광장으로 가기</button>`, 'plaza');
-    speak('n_intro', '', 500);
     on('.btn', () => { sfx('click'); map(); });
   }
   function map() {
@@ -173,7 +200,7 @@
     const n = b.hand.length, W = Math.min(app.clientWidth, 460) - 16, cw = n > 5 ? Math.min(86, W / 4.6) : Math.min(92, (W - (n - 1) * 5) / Math.max(n, 1)), gap = n > 1 ? Math.min(cw + 5, (W - cw) / (n - 1)) : 0, x0 = (W - cw - gap * (n - 1)) / 2;
     el(`<section class="fight"><div class="head"><span>${b.ruler ? '2막 광장을 지켜라' : '1막 광장을 되찾아라 ' + (run.stage + 1) + '/3'}</span><span class="hb"><button data-k="book">카드 도감</button><button data-k="snd">${soundOn ? '소리 켜짐' : '소리 꺼짐'}</button></span></div>
       <div class="who foe"><i class="face" style="background-image:url(assets/card/p_${face()}.jpg)"></i><span>${b.foe.n}</span><span>${b.ruler ? '분노' : '지배력'} ${b.foeHp}</span><div class="hp"><i style="width:${b.foeHp / b.foeMax * 100}%"></i></div>
-      <div class="next">다음 행동: ${b.ruler ? '내가 쓰던 ' : ''}「${m.n}」<br><b>${acts.join(', ')}</b></div>${b.foeBlk || b.weak || b.power ? `<div class="tags">${b.foeBlk ? tag('blk', '막기 ' + b.foeBlk) : ''}${b.weak ? tag('weak', '약해짐 ' + b.weak) : ''}${b.power ? tag('power', '모인 힘 ' + b.power) : ''}</div>` : ''}</div>
+      <div class="next">다음 행동: ${run.used[m.from] ? '내가 쓰던 ' : ''}「${m.n}」<br><b>${acts.join(', ')}</b></div>${b.foeBlk || b.weak || b.power ? `<div class="tags">${b.foeBlk ? tag('blk', '막기 ' + b.foeBlk) : ''}${b.weak ? tag('weak', '약해짐 ' + b.weak) : ''}${b.power ? tag('power', '모인 힘 ' + b.power) : ''}</div>` : ''}</div>
       <canvas id="stage" aria-hidden="true"></canvas>
       <div class="who me"><i class="face" style="background-image:url(assets/card/p_me.jpg)"></i><span>${b.ruler ? '내 자리' : '우리의 결속'}</span><span>${run.hp}/${run.max}</span><div class="hp"><i style="width:${run.hp / run.max * 100}%"></i></div>
       ${b.ruler ? `<span>사람들의 신뢰</span><span>${Math.min(b.trust, C.TRUST_GOAL)}/${C.TRUST_GOAL}</span><div class="hp trust"><i style="width:${Math.min(100, b.trust / C.TRUST_GOAL * 100)}%"></i></div>` : ''}
@@ -222,7 +249,7 @@
     if (busy || !B || B.over) return; busy = true; sayBox.classList.remove('on'); pick2(); const m = C.intent(B), k = foeKey(), idx = B.step % B.foe.moves.length, art = m.from ? m.from : 'p_' + face();
     clearTimeout(voiceT); sfx('u_end'); app.querySelector('.fight').classList.add('wait');
     const txt = []; if (m.dmg) txt.push('공격 ' + C.intentDmg(B)); if (m.blk) txt.push('막기 ' + m.blk); if (m.ally) txt.push('동료 ' + m.ally); if (m.junk) txt.push('밀린 세금'); if (m.power) txt.push('모인 힘 +' + m.power);
-    pop('foecard', `<div class="card x"><i class="art" style="background-image:url(assets/card/${art}.jpg)"></i><b>${m.n}</b><span>${txt.join('<br>')}</span></div>${m.from ? '<p>당신이 쓰던 카드</p>' : ''}`, 1500);
+    pop('foecard', `<div class="card x"><i class="art" style="background-image:url(assets/card/${art}.jpg)"></i><b>${m.n}</b><span>${txt.join('<br>')}</span></div>${run.used[m.from] ? '<p>당신이 쓰던 카드</p>' : ''}`, 1500);
     sfx('f_slam', .8, 260); if (m.from) sfx('c_' + m.from, .5, 380); speak(m.from ? 'cr_' + m.from : k + '_' + idx, 'foe', 380);
     clearTimeout(timer); timer = setTimeout(() => {
       const a0 = B.ally, r = C.endTurn(B); busy = false;
@@ -270,38 +297,77 @@
       ['모두의 것이라고 설득한다', '무리는 떠납니다. 남은 사람들의 마음이 모여 결속을 30 회복합니다.', () => { run.hp = Math.min(run.max, run.hp + 30); map(); }]]);
   }
   function rule() {
-    choose('광장을 되찾았습니다', `이제 광장의 규칙은 당신이 정합니다.${run.promise ? ` 싸우는 동안 한 약속이 ${run.promise}개 남아 있습니다.` : ''}`, Object.keys(C.RULES).map(k => [C.RULES[k].n, C.RULES[k].d, () => { run.rule = k; turnover(); }]));
+    const costs = {
+      open: '누구나 들어옵니다. 앞장서 싸운 동료들이 몫을 요구합니다.',
+      ally: '동료들은 기뻐합니다. 싸우지 못한 사람들은 여전히 문밖에 남습니다.',
+      fee: '문을 고칠 돈이 생깁니다. 빈손인 사람은 또 돌아갑니다.'
+    };
+    page(`<span class="week">두 번째 선택 · 문 안의 나</span><h2>광장을 되찾았습니다</h2>
+      <p>함께 싸운 동료가 속삭입니다. “우리가 다쳤잖아. 적어도 우린 돈을 안 내도 되겠지?”</p>
+      ${lesson('9주차 2강 · 승리 이후', '바츠 해방군은 승리 뒤 전리품을 두고 갈라졌습니다. 일부는 자신들이 되찾은 사냥터를 다시 통제했습니다.')}
+      <h3>이제 당신이 입장료를 정합니다.</h3>
+      ${!run.quick && run.promise ? `<p>아직 지키지 못한 약속이 ${run.promise}개입니다.</p>` : ''}
+      ${Object.keys(principles).map(k => `<button class="pick" data-k="${k}"><b>${principles[k]}</b>${run.quick ? costs[k] : C.RULES[k].d}</button>`).join('')}`, 'plaza');
+    on('.pick', k => { run.rule = k; turnover(); });
+  }
+  function reflection() {
+    const same = run.first === run.rule;
+    return `<div class="record"><div><small>문밖에서 원한 규칙</small><b>${principles[run.first]}</b></div><span aria-hidden="true">→</span><div><small>문 안에서 정한 규칙</small><b>${principles[run.rule]}</b></div></div>
+      <p>${same ? '처음 생각을 지켰습니다. 그 규칙으로 손해 본 사람도 공정하다고 느낄까요?' : '자리가 바뀌자 답도 바뀌었습니다. 처음의 당신에게 지금의 결정을 어떻게 설명할까요?'}</p>`;
   }
   function turnover() {
-    const list = Object.keys(run.used).sort((a, b) => run.used[b] - run.used[a]).slice(0, 3).map(k => `「${C.CARDS[k].n}」 ${run.used[k]}번`).join(', ');
-    const line = { open: '문은 모두에게 열렸습니다. 그런데 함께 싸운 이들이 묻습니다. "깃발은 우리가 꽂았는데 왜 똑같이 나눠?"', ally: '입구에 새 간판이 걸렸습니다. "연합원만 무료." 들어가지 못한 사람들이 중얼거립니다. "주인만 바뀌었네."', fee: '입구에 새 간판이 걸렸습니다. "입장료 10%." 돌아선 사람들이 중얼거립니다. "5% 깎아 준 게 해방이야?"' }[run.rule];
-    music(''); sfx('flip', .9); speak('n_turn', '', 1200);
-    page(`<h2>자리가 뒤집혔습니다</h2><p>${line}</p><p>사람들이 다시 입구로 모여듭니다. 이번에 문을 막고 선 사람은 <b>당신</b>입니다.</p><p>그들은 당신에게 배운 방법을 씁니다.<br><b>${list}</b></p>
-      <div class="lecture" style="display:grid;gap:8px"><p><b>신뢰 ${C.TRUST_GOAL}</b>를 쌓으면 싸움을 멈출 수 있습니다.</p><p><b>분노를 0</b>으로 눌러도 자리는 지킵니다. 대신 누를수록 불신이 쌓입니다.</p>${run.promise ? '<p><b>약속 지키기</b> 카드로 남은 약속을 갚으면 공격이 약해집니다.</p>' : ''}</div><button class="btn push">입구에 서기</button>`, 'plaza');
-    on('.btn', () => { sfx('march'); start(); });
+    const voice = { open: '“다 같이 쓸 거라면, 다친 우리 몫은 누가 챙겨 줘요?”', ally: '“그날 아파서 못 싸운 저는 왜 돈을 내야 하죠?”', fee: '“15%든 10%든, 빈손인 저는 못 들어가잖아요.”' }[run.rule];
+    music(''); sfx('flip', .9);
+    const opponent = run.rule === 'open' ? '옛 동료' : '문밖의 사람';
+    const mirror = run.quick ? '' : C.mirror(run).moves.find(m => run.used[m.from]);
+    page(`<span class="week">시점 전환 · ${opponent}의 눈으로</span>
+      <h2>${voice}</h2>${reflection()}
+      ${lesson('13주차 3강', '〈배틀필드 V〉에서는 병사가 쓰러지면 다른 진영의 눈으로 전장을 보게 됩니다. 조금 전 당신이 서 있던 자리에서 보면 지금 누가 길을 막고 있나요?')}
+      ${run.quick ? `${courseLink('K-MOOC에서 게임 인문학 보기', 'btn push')}<button class="btn sub" data-k="play">첫 선택으로 카드 게임 시작</button><button class="back" data-k="home">처음으로</button>` :
+        `${mirror ? `<p>상대도 당신이 ${run.used[mirror.from]}번 쓴 <b>「${mirror.n}」</b> 카드를 꺼냅니다.</p>` : ''}
+        <p>신뢰 ${C.TRUST_GOAL}을 쌓아 화해하거나 분노를 0으로 눌러 자리를 지키세요. 남은 약속은 상대의 공격을 키웁니다.</p>
+        <button class="btn push" data-k="fight">2막 · 광장의 주인으로 맞서기</button>${courseLink('게임 인문학 강좌 소개')}`}`, 'plaza');
+    if (!run.quick) speak('n_turn', '', 650);
+    on('button', k => {
+      if (k === 'home') return title();
+      if (k === 'play') { run.quick = false; run.rule = null; return howTo(); }
+      sfx('march'); start();
+    });
   }
   const ENDS = {
     trust: ['열린 광장', '사람들이 손을 내렸습니다. 당신은 이긴 사람의 몫보다 규칙을 먼저 고쳤습니다. 광장에는 문지기가 필요 없어졌습니다.'],
     crush: ['새 독점자', '광장은 조용해졌습니다. 입구에는 당신의 간판이 걸려 있습니다. 멀리서 누군가 흩어진 사람들을 모으기 시작합니다. 처음의 당신처럼.'],
     lose: ['다시 뒤집힌 광장', '사람들이 입구를 열었습니다. 환호 속에서 누군가 새 규칙을 적기 시작합니다. 그 손에는 당신이 쓰던 카드가 들려 있습니다.'] };
-  function ending(o) {
+  function ending(o, revisit = false) {
     seen[o] = 1; try { localStorage.setItem('gwangjang-ends', JSON.stringify(seen)); } catch (e) {}
-    music('bgm_end'); sfx(o === 'trust' ? 'cheer' : 'gavel'); speak('n_' + o, '', 900);
+    music('bgm_end'); if (!revisit) { sfx(o === 'trust' ? 'cheer' : 'gavel'); speak('n_' + o, '', 900); }
     const top = Object.keys(run.used).sort((a, b) => run.used[b] - run.used[a]).slice(0, 3);
-    page(`<p class="dim">결말 ${Object.keys(seen).length}/3</p><h2>${ENDS[o][0]}</h2><p>${ENDS[o][1]}</p><p class="dim">광장의 규칙: ${C.RULES[run.rule].n}<br>지킨 약속 ${run.kept}개, 남은 약속 ${run.promise}개</p>
-      <h3 class="sec">당신이 가장 많이 쓴 카드</h3>${top.map(k => `<div class="row">${info(k)}</div>`).join('')}
-      <div class="lecture" style="display:grid;gap:10px"><span class="week">9주차 「인간은 선한가 악한가」</span><p>강의 속 리니지2 바츠 해방 전쟁의 혁명군도 승리 뒤 전리품을 두고 갈라졌고, 사냥터를 통제하며 스스로 명분을 저버렸습니다.</p>
-      <span class="week">13주차 「FPS게임과 미국패권주의, 세계시민으로」</span><p>강의 속 〈배틀필드 V〉는 쓰러진 병사 대신 다른 진영 병사의 눈으로 전쟁을 보여 줍니다. 조금 전 당신도 반대편에 섰습니다.</p></div>
-      <button class="btn push" data-k="more">강의에 남은 질문 보기</button><button class="btn sub" data-k="again">다른 결말 보기</button>`, 'ending');
-    on('.btn', k => { sfx('click'); k === 'more' ? course() : title(); });
+    const question = {
+      trust: '광장을 열어 둔 건 좋은 마음이었을까요, 상대를 믿을 수 있게 만든 규칙이었을까요?',
+      crush: '사람들이 조용해졌습니다. 바츠의 해방군은 왜 이긴 뒤에 지지를 잃었을까요?',
+      lose: '당신을 몰아낸 사람의 눈으로 보면 이 결말은 패배일까요, 해방일까요?'
+    }[o];
+    page(`<p class="dim">결말 ${Object.keys(seen).length}/3 · 지킨 약속 ${run.kept}개 · 남은 약속 ${run.promise}개</p>
+      <h2>${ENDS[o][0]}</h2><p>${ENDS[o][1]}</p>${reflection()}
+      ${lesson(o === 'lose' ? '13주차 3강 · 누가 적을 정할까' : '9주차 2강 · 인간은 선한가 악한가', question)}
+      ${courseLink('K-MOOC에서 게임 인문학 보기', 'btn')}
+      <button class="btn sub" data-k="more">내 선택과 연결된 강의 찾기</button>
+      <button class="back" data-k="again">다른 결말 보기</button>
+      <details><summary>내가 자주 쓴 카드</summary>${top.map(k => `<div class="row">${info(k)}</div>`).join('')}</details>`, 'ending');
+    on('button', k => { sfx('click'); k === 'more' ? course(o) : title(); });
   }
-  function course() {
-    const q = [['9주', '이긴 쪽은 왜 같은 잘못을 되풀이할까?'], ['13주', '총구가 향할 곳은 누가 정했을까?'], ['6주', '만리장성은 정말 중화를 지켰을까?'], ['11주', '왜 3~40대는 레트로 게임에 돈을 쓸까?'], ['5주', '게임 속 표준 전쟁의 승자는?']];
-    page(`<h2>이 질문들의 답은 강의 안에 있습니다</h2><div class="ask">${q.map(x => `<b>${x[0]}</b><span>${x[1]}</span>`).join('')}</div>
-      <div class="lecture"><p><b>중앙대학교 K-MOOC 「게임 인문학」</b></p><p class="dim">게임 속에 비친 사람과 사회를 읽는 강좌<br>15주, 학습인정 15시간, 이수증 발급</p></div>
-      <a class="btn push" href="${COURSE_URL}" target="_blank" rel="noopener">강좌 보러 가기</a><button class="btn sub">처음부터 다시 하기</button>
-      <p class="small">게임 인문학 수강생이 강의를 듣고 만든 게임입니다. 등장 상황과 인물은 창작이며, 제작에 생성형 AI를 썼습니다.</p>`, 'ending');
-    on('button.btn', () => { sfx('coin'); title(); });
+  function course(o) {
+    const units = [
+      lesson('9주차 2강 · 26분 59초부터', '당신은 ‘' + principles[run.rule] + '’를 택했습니다. 바츠 해방군이 승리한 뒤, 누구에게 사냥터를 열어 줬는지 비교해 보세요.'),
+      lesson('13주차 3강 · 11분 59초부터', '문밖에 섰던 내가 문을 지켰듯이, 〈배틀필드 V〉에서 시점이 바뀌는 순간을 찾아보세요. 적을 정한 건 나일까요, 게임일까요?')
+    ];
+    if (o === 'lose') units.reverse();
+    page(`<span class="week">중앙대학교 K-MOOC</span><h2>게임 인문학</h2>
+      <p>게임 속 규칙과 시선에 어떤 사회가 비치는지 읽는 15주 강좌입니다. 이번 판과 이어지는 두 장면을 골랐습니다.</p>
+      ${units.join('')}${courseLink('강좌 소개와 수강 일정 보기', 'btn push')}
+      <button class="btn sub">내 결말로 돌아가기</button>
+      <p class="small">수강생이 강의를 바탕으로 창작한 게임입니다. 그림과 소리, 코드 제작에 생성형 AI를 활용했습니다.</p>`, 'ending');
+    on('button', () => ending(o, true));
   }
 
   // ---------- 무대 그림 ----------

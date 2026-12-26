@@ -112,6 +112,6 @@
     if (run.hp <= 0) b.over = 'lose'; else begin(b);
     return { move: m, dmg: hit, blocked: s };
   }
-  const api = { CARDS, RULES, FOES, TRUST_GOAL, newRun, rewards, battle, play, endTurn, canPlay, intent, intentDmg, cardDmg };
+  const api = { CARDS, RULES, FOES, TRUST_GOAL, newRun, rewards, mirror, battle, play, endTurn, canPlay, intent, intentDmg, cardDmg };
   if (typeof module !== 'undefined') module.exports = api; else root.Core = api;
 })(this);
