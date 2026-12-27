@@ -146,6 +146,7 @@
         <button class="btn sub" data-k="quick">두 선택만 체험하기 · 30초</button>
         <div class="two"><button data-k="book">카드 도감</button><button data-k="snd">${soundOn ? '소리 켜짐' : '소리 꺼짐'}</button></div>
         ${n ? `<small>카드 게임 결말 ${n} / 3</small>` : ''}
+        <small class="credit">등장 상황과 인물은 강의를 바탕으로 한 창작입니다. 그림과 소리, 코드 제작에 생성형 AI를 활용했습니다.</small>
       </div></section>`);
     on('button', (k, i, button) => {
       if (k === 'book') return book();
@@ -292,7 +293,7 @@
       ['밤새 사람을 모은다', '결속을 8 회복하고, 남은 싸움을 동료 1명과 시작합니다.', () => { run.hp = Math.min(run.max, run.hp + 8); run.startAlly++; map(); }]]);
   }
   function bargain() {
-    choose('사냥터 지분을 달라는 사람들', '힘센 무리가 합류하겠다고 합니다. 조건은 이긴 뒤 사냥터를 먼저 쓰는 것입니다.', [
+    choose('광장 지분을 달라는 사람들', '힘센 무리가 합류하겠다고 합니다. 조건은 이긴 뒤 광장을 먼저 쓰는 것입니다.', [
       ['약속한다', '결속 15 회복, 길드장과의 싸움을 동료 3명 더 데리고 시작합니다. 약속이 2 늘어납니다.', () => { run.hp = Math.min(run.max, run.hp + 15); run.startAlly += 3; run.promise += 2; map(); }],
       ['모두의 것이라고 설득한다', '무리는 떠납니다. 남은 사람들의 마음이 모여 결속을 30 회복합니다.', () => { run.hp = Math.min(run.max, run.hp + 30); map(); }]]);
   }
@@ -349,7 +350,7 @@
     }[o];
     page(`<p class="dim">결말 ${Object.keys(seen).length}/3 · 지킨 약속 ${run.kept}개 · 남은 약속 ${run.promise}개</p>
       <h2>${ENDS[o][0]}</h2><p>${ENDS[o][1]}</p>${reflection()}
-      ${lesson(o === 'lose' ? '13주차 3강 · 누가 적을 정할까' : '9주차 2강 · 인간은 선한가 악한가', question)}
+      ${lesson(o === 'lose' ? '13주차 3강 · 미국이 아닌 다양한 시각을 제공' : '9주차 2강 · 게임 속에서 인간의 선악에 대해 주목했던 두 사건', question)}
       ${courseLink('K-MOOC에서 게임 인문학 보기', 'btn')}
       <button class="btn sub" data-k="more">내 선택과 연결된 강의 찾기</button>
       <button class="back" data-k="again">다른 결말 보기</button>
@@ -358,7 +359,7 @@
   }
   function course(o) {
     const units = [
-      lesson('9주차 2강 · 26분 59초부터', '당신은 ‘' + principles[run.rule] + '’를 택했습니다. 바츠 해방군이 승리한 뒤, 누구에게 사냥터를 열어 줬는지 비교해 보세요.'),
+      lesson('9주차 2강 · 26분 59초부터', '당신은 ‘' + principles[run.rule] + '’를 택했습니다. 바츠 해방군이 승리한 뒤 일부 혈맹이 사냥터를 다시 통제한 장면과 비교해 보세요.'),
       lesson('13주차 3강 · 11분 59초부터', '문밖에 섰던 내가 문을 지켰듯이, 〈배틀필드 V〉에서 시점이 바뀌는 순간을 찾아보세요. 적을 정한 건 나일까요, 게임일까요?')
     ];
     if (o === 'lose') units.reverse();
@@ -366,7 +367,7 @@
       <p>게임 속 규칙과 시선에 어떤 사회가 비치는지 읽는 15주 강좌입니다. 이번 판과 이어지는 두 장면을 골랐습니다.</p>
       ${units.join('')}${courseLink('강좌 소개와 수강 일정 보기', 'btn push')}
       <button class="btn sub">내 결말로 돌아가기</button>
-      <p class="small">수강생이 강의를 바탕으로 창작한 게임입니다. 그림과 소리, 코드 제작에 생성형 AI를 활용했습니다.</p>`, 'ending');
+      <p class="small">수강생이 강의를 바탕으로 창작한 게임입니다. 등장 상황과 인물은 창작입니다. 그림과 소리, 코드 제작에 생성형 AI를 활용했습니다.</p>`, 'ending');
     on('button', () => ending(o, true));
   }
 
