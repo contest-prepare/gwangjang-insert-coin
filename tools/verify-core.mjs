@@ -98,8 +98,9 @@ for (const end of ["trust", "crush", "lose"]) {
 // 4. game.js 필수 요소(강좌 URL, 시청 지점, 창작 비유 안내) 확인
 const gameJs = fs.readFileSync(path.join(root, "game.js"), "utf8");
 assert.ok(gameJs.includes("https://www.kmooc.kr/view/course/detail/20000"), "K-MOOC URL missing");
-assert.ok(gameJs.includes("26분 59초"), "Week 9 timestamp missing");
-assert.ok(gameJs.includes("11분 59초"), "Week 13 timestamp missing");
-assert.ok(gameJs.includes("창작 비유"), "Creative setting distinction missing");
+for (const [k, l] of Object.entries(TEXT.LINK)) assert.ok(l.unit && /\d+분 \d+초/.test(l.at) && l.lec && l.game, `강의 연결 빈칸: ${k}`);
+assert.equal(TEXT.LINK.after.at, "26분 59초", "Week 9 timestamp missing");
+assert.equal(TEXT.LINK.view.at, "11분 59초", "Week 13 timestamp missing");
+assert.ok(gameJs.includes("등장 상황과 인물은 강의를 바탕으로 한 창작입니다"), "Creative setting distinction missing");
 
 console.log(`PASS: cards=${Object.keys(C.CARDS).length}, endings=${[...reached].sort().join(",")}`);
